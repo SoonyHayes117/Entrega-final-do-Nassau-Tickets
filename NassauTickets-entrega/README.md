@@ -9,7 +9,8 @@ Sistema de Controle de Atendimento para um Laboratório de Análises Clínicas. 
 | Davi Henrique | 24009979 | Scrum Master |
 | Igor Santos | 01815246 | Documentador |
 | Lucas Jose | 01815708 | Desenvolvedor |
-| Pedro Vieira | 01679503 | Testador |
+| Pedro Vieira | 01679503 | Desenvolvedor |
+| Lucas Roberto | 01835544 | Testador |
 
 ## Tecnologias e versões
 

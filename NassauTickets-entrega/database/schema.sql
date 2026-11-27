@@ -1,0 +1,3 @@
+-- O backend executa este modelo automaticamente em SQLite na inicialização.
+-- A definição canônica está em backend/src/schema.js.
+-- Entidades: users, counters, tickets, calls e state_history.

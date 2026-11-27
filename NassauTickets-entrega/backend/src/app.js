@@ -1,0 +1,20 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import { z } from 'zod';
+import { login, requireAuth, requireRole } from './auth.js';
+import { issue, callNext, repeat, start, finish, noShow, state, panel, report } from './service.js';
+import { openapi } from './openapi.js';
+const app=express(); app.use(helmet()); app.use(cors({origin: process.env.CORS_ORIGIN?.split(',')||true})); app.use(express.json());
+app.get('/api/health',(req,res)=>res.json({status:'ok',service:'nassauTickets',time:new Date().toISOString()}));
+app.use('/api/docs',swaggerUi.serve,swaggerUi.setup(openapi)); app.get('/api/openapi.json',(req,res)=>res.json(openapi));
+app.post('/api/auth/login',(req,res)=>{ const p=z.object({username:z.string().min(1),password:z.string().min(1)}).safeParse(req.body); if(!p.success)return res.status(400).json({error:'Dados de login inválidos.'}); const result=login(p.data.username,p.data.password); return result?res.json(result):res.status(401).json({error:'Usuário ou senha incorretos.'}); });
+app.post('/api/tickets',(req,res)=>{ try { const {type}=z.object({type:z.enum(['SP','SG','SE'])}).parse(req.body); res.status(201).json(issue(type)); } catch(e){res.status(400).json({error:e.message});} });
+app.get('/api/state',(req,res)=>res.json(state())); app.get('/api/panel',(req,res)=>res.json(panel()));
+app.post('/api/tickets/next',requireAuth,(req,res)=>{try{const {guiche}=z.object({guiche:z.coerce.number().int().min(1).max(99)}).parse(req.body); const t=callNext(req.user.sub,guiche); res.json(t);}catch(e){res.status(400).json({error:e.message});}});
+function action(fn){return (req,res)=>{try{res.json(fn(Number(req.params.id),req.user.sub));}catch(e){res.status(400).json({error:e.message});}};}
+app.post('/api/tickets/:id/repeat',requireAuth,action(repeat)); app.post('/api/tickets/:id/start',requireAuth,action(start)); app.post('/api/tickets/:id/finish',requireAuth,action(finish)); app.post('/api/tickets/:id/no-show',requireAuth,action(noShow));
+app.get('/api/reports',requireAuth,requireRole('GESTOR'),(req,res)=>res.json(report(req.query.period==='month'?'month':'day')));
+app.use((err,req,res,next)=>res.status(500).json({error:'Erro interno do servidor.'}));
+export default app;
